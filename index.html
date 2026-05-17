@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MATRIX — 任务管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;700;800&family=Syne+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f; --surface: #111118; --border: #1e1e2e; --border-bright: #2e2e4e;
+  --q1: #ff4757; --q1-dim: rgba(255,71,87,0.08); --q1-mid: rgba(255,71,87,0.18); --q1-glow: rgba(255,71,87,0.3);
+  --q2: #2ed573; --q2-dim: rgba(46,213,115,0.07); --q2-mid: rgba(46,213,115,0.16); --q2-glow: rgba(46,213,115,0.28);
+  --q3: #ffa502; --q3-dim: rgba(255,165,2,0.07); --q3-mid: rgba(255,165,2,0.16); --q3-glow: rgba(255,165,2,0.28);
+  --q4: #747d8c; --q4-dim: rgba(116,125,140,0.06); --q4-mid: rgba(116,125,140,0.14);
+  --text: #e8e8f0; --muted: #5a5a7a; --dim: #3a3a5a; --r: 4px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overflow:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");opacity:.022;pointer-events:none;z-index:999}
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.014) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.014) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+.app{display:flex;flex-direction:column;height:100vh;position:relative;z-index:1}
+
+/* ── HEADER ── */
+header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--border);flex-shrink:0}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:.12em;background:linear-gradient(135deg,#ff4757,#ffa502,#2ed573);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;flex-shrink:0}
+.logo span{font-family:'Syne Mono',monospace;font-size:8px;letter-spacing:.3em;-webkit-text-fill-color:var(--muted);display:block;margin-top:-4px}
+
+.mode-toggle{display:flex;background:var(--surface);border:1px solid var(--border-bright);border-radius:var(--r);padding:2px;gap:2px;flex-shrink:0}
+.mode-btn{font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:.12em;padding:4px 14px;border:none;border-radius:2px;background:transparent;color:var(--dim);cursor:pointer;transition:all .2s}
+.mode-btn.active{background:var(--border-bright);color:var(--text)}
+
+.add-form{display:flex;gap:6px;align-items:center;flex:1;min-width:0}
+#taskInput{flex:1;min-width:0;background:var(--surface);border:1px solid var(--border-bright);color:var(--text);font-family:'Syne',sans-serif;font-size:13px;padding:7px 12px;border-radius:var(--r);outline:none;transition:box-shadow .2s}
+#taskInput::placeholder{color:var(--dim)}
+#taskInput:focus{box-shadow:0 0 0 1px rgba(255,255,255,.05)}
+.date-input{background:var(--surface);border:1px solid var(--border-bright);color:var(--muted);font-family:'Syne Mono',monospace;font-size:10px;padding:7px 8px;border-radius:var(--r);outline:none;width:112px;flex-shrink:0;cursor:pointer}
+.date-input::-webkit-calendar-picker-indicator{filter:invert(.35);cursor:pointer}
+
+.qpicker{display:flex;gap:3px;flex-shrink:0}
+.qpick{width:24px;height:24px;border:1px solid transparent;border-radius:var(--r);cursor:pointer;background:var(--surface);display:flex;align-items:center;justify-content:center;transition:all .15s;position:relative}
+.qpick .dot{width:7px;height:7px;border-radius:50%}
+.qpick[data-q="1"] .dot{background:var(--q1)} .qpick[data-q="2"] .dot{background:var(--q2)}
+.qpick[data-q="3"] .dot{background:var(--q3)} .qpick[data-q="4"] .dot{background:var(--q4)}
+.qpick[data-q="1"].active{border-color:var(--q1);background:var(--q1-dim)}
+.qpick[data-q="2"].active{border-color:var(--q2);background:var(--q2-dim)}
+.qpick[data-q="3"].active{border-color:var(--q3);background:var(--q3-dim)}
+.qpick[data-q="4"].active{border-color:var(--q4);background:var(--q4-dim)}
+.qpick::after{content:attr(data-label);position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--border-bright);color:var(--text);font-family:'Syne',sans-serif;font-size:10px;padding:3px 7px;border-radius:3px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s;z-index:100}
+.qpick:hover::after{opacity:1}
+
+.add-btn{background:var(--text);color:var(--bg);border:none;font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:.1em;padding:7px 16px;border-radius:var(--r);cursor:pointer;transition:opacity .15s,transform .1s;flex-shrink:0}
+.add-btn:hover{opacity:.85} .add-btn:active{transform:scale(.97)}
+#totalCount{font-family:'Syne Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.1em;flex-shrink:0;min-width:60px;text-align:right}
+
+/* ── STATS BAR ── */
+.stats-bar{display:flex;align-items:center;gap:12px;padding:0 22px;height:34px;border-bottom:1px solid var(--border);flex-shrink:0;background:rgba(0,0,0,.15)}
+.stat-item{font-family:'Syne Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.07em;white-space:nowrap}
+.stat-item.hi{color:var(--q2)}
+.stat-sep{color:var(--dim);font-size:10px}
+.overall-bar{width:70px;height:2px;background:var(--border-bright);border-radius:2px;overflow:hidden;display:inline-block;vertical-align:middle;margin:0 4px}
+#overallFill{height:100%;background:linear-gradient(90deg,var(--q1),var(--q3),var(--q2));transition:width .4s}
+.filter-tabs{display:flex;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:2px;margin-left:auto}
+.ftab{background:transparent;border:none;color:var(--dim);font-family:'Bebas Neue',sans-serif;font-size:11px;letter-spacing:.1em;padding:2px 9px;border-radius:2px;cursor:pointer;transition:all .15s}
+.ftab:hover{color:var(--muted)} .ftab.active{background:var(--border-bright);color:var(--text)}
+
+/* ── VIEWS ── */
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+.hidden{display:none!important}
+@keyframes taskIn{from{opacity:0;transform:translateY(-5px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+/* ────────────────────────────────────────
+   FOCUS VIEW
+──────────────────────────────────────── */
+#focusView{padding:10px 14px 12px;gap:10px}
+
+/* Inbox */
+.inbox-section{flex-shrink:0}
+.sec-hd{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.sec-title{font-family:'Bebas Neue',sans-serif;font-size:11px;letter-spacing:.22em;color:var(--dim)}
+.sec-badge{background:var(--border-bright);color:var(--muted);font-family:'Syne Mono',monospace;font-size:9px;padding:1px 6px;border-radius:8px}
+.sec-hint{font-family:'Syne Mono',monospace;font-size:9px;color:var(--dim);letter-spacing:.06em}
+
+.inbox-list{display:flex;gap:6px;overflow-x:auto;padding-bottom:3px}
+.inbox-list:empty::after{content:'— 收件箱已清空 —';font-family:'Syne Mono',monospace;font-size:10px;color:var(--dim);letter-spacing:.06em;padding:6px 0}
+.inbox-list::-webkit-scrollbar{height:2px}
+.inbox-list::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:2px}
+
+.inbox-item{display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--border-bright);border-radius:var(--r);padding:7px 10px;flex-shrink:0;animation:taskIn .2s cubic-bezier(.22,1,.36,1)}
+.inbox-text{font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.cls-btns{display:flex;gap:3px}
+.cls-btn{font-family:'Syne Mono',monospace;font-size:9px;letter-spacing:.06em;padding:3px 7px;border:1px solid var(--border-bright);border-radius:2px;background:transparent;color:var(--dim);cursor:pointer;transition:all .15s}
+.cls-btn.u.on{background:var(--q1-dim);border-color:var(--q1);color:var(--q1)}
+.cls-btn.i.on{background:var(--q2-dim);border-color:var(--q2);color:var(--q2)}
+.cls-btn:not(.on):hover{color:var(--muted);border-color:var(--muted)}
+.cls-assign{font-family:'Bebas Neue',sans-serif;font-size:13px;padding:2px 8px;border:1px solid var(--border);border-radius:2px;background:transparent;color:var(--dim);cursor:pointer;transition:all .15s}
+.cls-assign:hover{border-color:var(--muted);color:var(--text)}
+.inbox-del{color:var(--dim);background:transparent;border:none;cursor:pointer;font-size:13px;line-height:1;padding:0 2px;transition:color .15s}
+.inbox-del:hover{color:var(--q1)}
+
+/* Focus row */
+.focus-row{display:flex;gap:10px;flex:1;min-height:0}
+
+/* Focus panel */
+.focus-panel{flex:1;display:flex;flex-direction:column;gap:6px;min-height:0}
+.focus-card{flex:1;border-radius:6px;border:1px solid var(--border);padding:20px 22px 16px;display:flex;flex-direction:column;position:relative;overflow:hidden;transition:border-color .3s,box-shadow .3s;min-height:150px}
+.focus-card.q1{border-color:rgba(255,71,87,.3);background:linear-gradient(135deg,var(--q1-dim),rgba(0,0,0,.1));box-shadow:0 0 30px rgba(255,71,87,.05)}
+.focus-card.q2{border-color:rgba(46,213,115,.25);background:linear-gradient(135deg,var(--q2-dim),rgba(0,0,0,.1));box-shadow:0 0 30px rgba(46,213,115,.04)}
+.focus-card.empty{background:var(--surface);align-items:center;justify-content:center}
+.fc-badge{font-family:'Bebas Neue',sans-serif;font-size:10px;letter-spacing:.2em;margin-bottom:10px}
+.focus-card.q1 .fc-badge{color:var(--q1)} .focus-card.q2 .fc-badge{color:var(--q2)}
+.fc-name{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:var(--text);line-height:1.3;flex:1;margin-bottom:10px}
+.fc-due{font-family:'Syne Mono',monospace;font-size:10px;letter-spacing:.08em;margin-bottom:14px}
+.focus-card.q1 .fc-due{color:var(--q1)} .focus-card.q2 .fc-due{color:var(--q3)}
+.fc-actions{display:flex;gap:7px;flex-wrap:wrap}
+.fc-btn{font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:.12em;padding:6px 14px;border-radius:var(--r);border:1px solid var(--border-bright);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s}
+.fc-btn:hover{color:var(--text);border-color:var(--muted)}
+.fc-btn.done{background:var(--q1);color:#0a0a0f;border-color:var(--q1)}
+.fc-btn.done:hover{opacity:.85}
+.focus-card.q2 .fc-btn.done{background:var(--q2);border-color:var(--q2)}
+.fc-empty{font-family:'Syne Mono',monospace;font-size:11px;color:var(--dim);letter-spacing:.07em;text-align:center;line-height:1.8}
+.fc-shortcuts{position:absolute;bottom:10px;right:14px;font-family:'Syne Mono',monospace;font-size:8px;color:var(--dim);letter-spacing:.06em}
+
+/* Today panel */
+.today-panel{width:210px;flex-shrink:0;display:flex;flex-direction:column;gap:6px}
+.today-list{flex:1;display:flex;flex-direction:column;gap:4px;overflow-y:auto;min-height:0}
+.today-list::-webkit-scrollbar{width:2px}
+.today-list::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:2px}
+.today-item{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);animation:taskIn .2s cubic-bezier(.22,1,.36,1)}
+.today-chk{width:12px;height:12px;border:1.5px solid var(--border-bright);border-radius:50%;cursor:pointer;flex-shrink:0;transition:all .15s;display:flex;align-items:center;justify-content:center}
+.today-chk:hover{border-color:var(--q2)}
+.today-item.done .today-chk{background:var(--q2);border-color:var(--q2)}
+.today-item-text{flex:1;font-size:11px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.today-item.done .today-item-text{text-decoration:line-through;opacity:.3}
+.today-q-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.today-unpin{background:transparent;border:none;color:var(--dim);cursor:pointer;font-size:12px;padding:0 2px;opacity:0;transition:all .15s}
+.today-item:hover .today-unpin{opacity:1} .today-unpin:hover{color:var(--q1)}
+.today-empty{font-family:'Syne Mono',monospace;font-size:10px;color:var(--dim);text-align:center;padding:16px 4px;letter-spacing:.05em;line-height:1.8}
+
+/* Insight */
+.insight-bar{flex-shrink:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:9px 14px;display:flex;align-items:center;gap:14px}
+.ins-label{font-family:'Bebas Neue',sans-serif;font-size:10px;letter-spacing:.2em;color:var(--dim);flex-shrink:0}
+.ins-dist{display:flex;gap:10px;align-items:center}
+.ins-q{display:flex;align-items:center;gap:5px}
+.ins-bar{height:4px;border-radius:2px;min-width:4px;transition:width .4s cubic-bezier(.22,1,.36,1)}
+.ins-q[data-q="1"] .ins-bar{background:var(--q1)} .ins-q[data-q="2"] .ins-bar{background:var(--q2)}
+.ins-q[data-q="3"] .ins-bar{background:var(--q3)} .ins-q[data-q="4"] .ins-bar{background:var(--q4)}
+.ins-pct{font-family:'Syne Mono',monospace;font-size:9px;color:var(--muted)}
+.ins-msg{flex:1;font-size:10px;color:var(--muted);text-align:right;letter-spacing:.02em}
+.ins-msg.warn{color:var(--q3)} .ins-msg.good{color:var(--q2)} .ins-msg.none{color:var(--dim)}
+
+/* ────────────────────────────────────────
+   MATRIX VIEW
+──────────────────────────────────────── */
+#matrixView{padding:8px 12px 12px;gap:6px}
+.inbox-pill{display:inline-flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--border-bright);border-radius:10px;padding:3px 10px;font-family:'Syne Mono',monospace;font-size:9px;color:var(--muted);cursor:pointer;transition:all .15s;margin-bottom:-2px}
+.inbox-pill:hover{border-color:var(--muted);color:var(--text)}
+.inbox-pill-dot{width:6px;height:6px;border-radius:50%;background:var(--q3)}
+.axis-row{display:flex;align-items:center;flex-shrink:0}
+.axis-x-labels{display:grid;grid-template-columns:1fr 1fr;flex:1;margin-left:18px}
+.axis-x-label{font-family:'Bebas Neue',sans-serif;font-size:10px;letter-spacing:.22em;color:var(--dim);text-align:center}
+.axis-x-label.u{color:var(--q1);opacity:.55}
+.middle-row{display:flex;gap:8px;flex:1;min-height:0}
+.axis-y{font-family:'Bebas Neue',sans-serif;font-size:10px;letter-spacing:.22em;color:var(--dim);writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;flex-shrink:0;width:14px}
+.axis-y.imp{color:var(--q2);opacity:.55}
+.matrix-grid{flex:1;min-height:0;border:1px solid var(--border);border-radius:6px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;position:relative}
+.matrix-grid::before{content:'';position:absolute;width:1px;top:0;bottom:0;left:50%;transform:translateX(-50%);background:var(--border);pointer-events:none;z-index:2}
+.matrix-grid::after{content:'';position:absolute;height:1px;left:0;right:0;top:50%;transform:translateY(-50%);background:var(--border);pointer-events:none;z-index:2}
+
+.quadrant{border:none;border-radius:0;display:flex;flex-direction:column;overflow:hidden;min-height:0;transition:box-shadow .2s}
+.quadrant[data-q="1"]{background:var(--q1-dim)} .quadrant[data-q="2"]{background:var(--q2-dim)}
+.quadrant[data-q="3"]{background:var(--q3-dim)} .quadrant[data-q="4"]{background:var(--q4-dim)}
+.quadrant.drag-over[data-q="1"]{box-shadow:inset 0 0 40px rgba(255,71,87,.12)}
+.quadrant.drag-over[data-q="2"]{box-shadow:inset 0 0 40px rgba(46,213,115,.1)}
+.quadrant.drag-over[data-q="3"]{box-shadow:inset 0 0 40px rgba(255,165,2,.1)}
+.quadrant.drag-over[data-q="4"]{box-shadow:inset 0 0 40px rgba(116,125,140,.1)}
+
+.q-header{flex-shrink:0;border-bottom:1px solid var(--border)}
+.q-header-main{padding:7px 11px 5px;display:flex;align-items:baseline;gap:6px}
+.q-title{font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:.15em}
+.q-subtitle{font-size:9px;letter-spacing:.07em;opacity:.4;flex:1}
+.q-count{font-family:'Syne Mono',monospace;font-size:10px;padding:1px 5px;border-radius:8px;font-weight:700}
+.quadrant[data-q="1"] .q-title{color:var(--q1)} .quadrant[data-q="2"] .q-title{color:var(--q2)}
+.quadrant[data-q="3"] .q-title{color:var(--q3)} .quadrant[data-q="4"] .q-title{color:var(--q4)}
+.quadrant[data-q="1"] .q-count{background:var(--q1-mid);color:var(--q1)}
+.quadrant[data-q="2"] .q-count{background:var(--q2-mid);color:var(--q2)}
+.quadrant[data-q="3"] .q-count{background:var(--q3-mid);color:var(--q3)}
+.quadrant[data-q="4"] .q-count{background:var(--q4-mid);color:var(--q4)}
+.clear-btn{background:transparent;border:none;font-family:'Syne Mono',monospace;font-size:9px;letter-spacing:.07em;cursor:pointer;padding:1px 0;transition:opacity .15s;display:none}
+.quadrant[data-q="1"] .clear-btn{color:rgba(255,71,87,.5)} .quadrant[data-q="2"] .clear-btn{color:rgba(46,213,115,.5)}
+.quadrant[data-q="3"] .clear-btn{color:rgba(255,165,2,.5)} .quadrant[data-q="4"] .clear-btn{color:rgba(116,125,140,.5)}
+.clear-btn:hover{opacity:.75}
+.q-prog{height:2px;background:transparent}
+.q-prog-fill{height:100%;transition:width .4s cubic-bezier(.22,1,.36,1);width:0%}
+.quadrant[data-q="1"] .q-prog-fill{background:var(--q1);opacity:.55}
+.quadrant[data-q="2"] .q-prog-fill{background:var(--q2);opacity:.55}
+.quadrant[data-q="3"] .q-prog-fill{background:var(--q3);opacity:.55}
+.quadrant[data-q="4"] .q-prog-fill{background:var(--q4);opacity:.55}
+
+.task-list{flex:1;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:4px;min-height:0}
+.task-list::-webkit-scrollbar{width:2px}
+.task-list::-webkit-scrollbar-thumb{background:var(--border-bright);border-radius:2px}
+.empty-hint{font-family:'Syne Mono',monospace;font-size:10px;color:var(--dim);text-align:center;padding:12px 6px;letter-spacing:.05em;pointer-events:none}
+
+.task-card{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:var(--r);padding:6px 8px;display:flex;align-items:flex-start;gap:6px;cursor:grab;transition:background .15s,border-color .15s,transform .15s,box-shadow .15s;animation:taskIn .2s cubic-bezier(.22,1,.36,1);user-select:none}
+.task-card:hover{background:rgba(0,0,0,.5);border-color:var(--border-bright);transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.task-card.dragging{opacity:.25;transform:scale(.95)}
+.task-card.pinned{border-color:rgba(46,213,115,.2)}
+.task-chk{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--border-bright);cursor:pointer;flex-shrink:0;margin-top:1px;transition:all .15s;display:flex;align-items:center;justify-content:center;background:transparent}
+.task-chk:hover{border-color:var(--muted)}
+.quadrant[data-q="1"] .task-chk:hover{border-color:var(--q1)}
+.quadrant[data-q="2"] .task-chk:hover{border-color:var(--q2)}
+.quadrant[data-q="3"] .task-chk:hover{border-color:var(--q3)}
+.quadrant[data-q="4"] .task-chk:hover{border-color:var(--q4)}
+.quadrant[data-q="1"] .task-card.done .task-chk{background:var(--q1);border-color:var(--q1)}
+.quadrant[data-q="2"] .task-card.done .task-chk{background:var(--q2);border-color:var(--q2)}
+.quadrant[data-q="3"] .task-card.done .task-chk{background:var(--q3);border-color:var(--q3)}
+.quadrant[data-q="4"] .task-card.done .task-chk{background:var(--q4);border-color:var(--q4)}
+.chk-icon{width:6px;height:6px;display:none}
+.task-card.done .chk-icon{display:block}
+.task-body{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.task-text{font-size:12px;line-height:1.4;color:var(--text);word-break:break-word;outline:none}
+.task-card.done .task-text{text-decoration:line-through;opacity:.3}
+.task-text[contenteditable="true"]{border-bottom:1px dashed var(--border-bright);cursor:text;user-select:text}
+.task-due{font-family:'Syne Mono',monospace;font-size:9px;letter-spacing:.05em;color:var(--dim);display:inline-flex;align-items:center;gap:3px}
+.task-due::before{content:'';display:inline-block;width:3px;height:3px;border-radius:50%;background:currentColor}
+.task-due.soon{color:var(--q3);opacity:.8} .task-due.overdue{color:var(--q1)} .task-due.today{color:var(--q3)}
+.task-card.done .task-due{opacity:.2}
+.task-pin-dot{width:5px;height:5px;border-radius:50%;background:var(--q2);opacity:.6;flex-shrink:0;margin-top:4px}
+.task-pin-btn{background:transparent;border:none;color:var(--dim);cursor:pointer;font-size:10px;padding:0 1px;opacity:0;transition:all .15s;flex-shrink:0}
+.task-card:hover .task-pin-btn{opacity:1}
+.task-pin-btn:hover{color:var(--q2)}
+.task-pin-btn.pinned{color:var(--q2);opacity:.6}
+.task-del{width:15px;height:15px;border:none;background:transparent;color:var(--dim);cursor:pointer;border-radius:2px;display:flex;align-items:center;justify-content:center;flex-shrink:0;opacity:0;transition:all .15s;padding:0}
+.task-card:hover .task-del{opacity:1}
+.task-del:hover{color:var(--q1);background:var(--q1-dim)}
+.drag-ghost{position:fixed;pointer-events:none;z-index:9999;opacity:.9;transform:rotate(1.5deg) scale(1.02)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">MATRIX<span>EISENHOWER TASK MANAGER</span></div>
+
+  <div class="mode-toggle">
+    <button class="mode-btn active" data-mode="focus">FOCUS</button>
+    <button class="mode-btn" data-mode="matrix">MATRIX</button>
+  </div>
+
+  <form class="add-form" id="addForm">
+    <input type="text" id="taskInput" placeholder="添加任务到收件箱..." autocomplete="off" maxlength="120">
+    <input type="date" class="date-input" id="dueDateInput" title="截止日期（可选）">
+    <div class="qpicker" id="qPicker" style="display:none">
+      <button type="button" class="qpick active" data-q="1" data-label="紧急+重要"><div class="dot"></div></button>
+      <button type="button" class="qpick" data-q="2" data-label="不紧急+重要"><div class="dot"></div></button>
+      <button type="button" class="qpick" data-q="3" data-label="紧急+不重要"><div class="dot"></div></button>
+      <button type="button" class="qpick" data-q="4" data-label="不紧急+不重要"><div class="dot"></div></button>
+    </div>
+    <button type="submit" class="add-btn">ADD</button>
+  </form>
+
+  <div id="totalCount">0 TASKS</div>
+</header>
+
+<div class="stats-bar">
+  <span class="stat-item" id="statActive">0 ACTIVE</span>
+  <span class="stat-sep">·</span>
+  <span class="stat-item hi" id="statToday">0 DONE TODAY</span>
+  <span class="stat-sep">·</span>
+  <span class="stat-item">
+    <span class="overall-bar"><span id="overallFill" style="width:0%"></span></span>
+    <span id="statPct">0%</span>
+  </span>
+  <div class="filter-tabs" id="filterTabs" style="display:none">
+    <button class="ftab active" data-f="all">ALL</button>
+    <button class="ftab" data-f="active">ACTIVE</button>
+    <button class="ftab" data-f="done">DONE</button>
+  </div>
+</div>
+
+<!-- ── FOCUS VIEW ── -->
+<div class="view" id="focusView">
+
+  <div class="inbox-section">
+    <div class="sec-hd">
+      <span class="sec-title">INBOX</span>
+      <span class="sec-badge" id="inboxBadge">0</span>
+      <span class="sec-hint">选择 URGENT / IMPORTANT → 点击 → 分配到象限</span>
+    </div>
+    <div class="inbox-list" id="inboxList"></div>
+  </div>
+
+  <div class="focus-row">
+
+    <div class="focus-panel">
+      <div class="sec-hd"><span class="sec-title">FOCUS NOW</span></div>
+      <div class="focus-card empty" id="focusCard">
+        <div class="fc-empty">— 所有象限均已清空 —<br>从收件箱分类任务，或添加新任务</div>
+      </div>
+    </div>
+
+    <div class="today-panel">
+      <div class="sec-hd">
+        <span class="sec-title">TODAY</span>
+        <span class="sec-badge" id="todayBadge">0</span>
+      </div>
+      <div class="today-list" id="todayList">
+        <div class="today-empty">点击任务卡片的 ⊕ 图标<br>将任务加入今日清单</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="insight-bar" id="insightBar">
+    <span class="ins-label">THIS WEEK</span>
+    <div class="ins-dist" id="insDist"></div>
+    <span class="ins-msg none" id="insMsg">完成任务后查看你的工作模式</span>
+  </div>
+
+</div>
+
+<!-- ── MATRIX VIEW ── -->
+<div class="view hidden" id="matrixView">
+
+  <div class="axis-row" style="gap:8px;flex-shrink:0">
+    <div style="width:14px;flex-shrink:0"></div>
+    <div class="axis-x-labels">
+      <div class="axis-x-label u">← URGENT</div>
+      <div class="axis-x-label">NOT URGENT →</div>
+    </div>
+    <button class="inbox-pill" id="inboxPillBtn" onclick="switchMode('focus')">
+      <div class="inbox-pill-dot"></div>
+      <span id="inboxPillCount">0</span> IN INBOX
+    </button>
+  </div>
+
+  <div class="middle-row">
+    <div class="axis-y imp">IMPORTANT ↑</div>
+    <div class="matrix-grid" id="matrixGrid">
+
+      <div class="quadrant" data-q="1">
+        <div class="q-header">
+          <div class="q-header-main">
+            <span class="q-title">DO NOW</span>
+            <span class="q-subtitle">紧急·重要</span>
+            <span class="q-count" id="count-1">0</span>
+            <button class="clear-btn" id="clear-1">CLEAR DONE</button>
+          </div>
+          <div class="q-prog"><div class="q-prog-fill" id="prog-1"></div></div>
+        </div>
+        <div class="task-list" id="list-1" data-q="1"></div>
+      </div>
+
+      <div class="quadrant" data-q="2">
+        <div class="q-header">
+          <div class="q-header-main">
+            <span class="q-title">SCHEDULE</span>
+            <span class="q-subtitle">不紧急·重要</span>
+            <span class="q-count" id="count-2">0</span>
+            <button class="clear-btn" id="clear-2">CLEAR DONE</button>
+          </div>
+          <div class="q-prog"><div class="q-prog-fill" id="prog-2"></div></div>
+        </div>
+        <div class="task-list" id="list-2" data-q="2"></div>
+      </div>
+
+      <div class="quadrant" data-q="3">
+        <div class="q-header">
+          <div class="q-header-main">
+            <span class="q-title">DELEGATE</span>
+            <span class="q-subtitle">紧急·不重要</span>
+            <span class="q-count" id="count-3">0</span>
+            <button class="clear-btn" id="clear-3">CLEAR DONE</button>
+          </div>
+          <div class="q-prog"><div class="q-prog-fill" id="prog-3"></div></div>
+        </div>
+        <div class="task-list" id="list-3" data-q="3"></div>
+      </div>
+
+      <div class="quadrant" data-q="4">
+        <div class="q-header">
+          <div class="q-header-main">
+            <span class="q-title">ELIMINATE</span>
+            <span class="q-subtitle">不紧急·不重要</span>
+            <span class="q-count" id="count-4">0</span>
+            <button class="clear-btn" id="clear-4">CLEAR DONE</button>
+          </div>
+          <div class="q-prog"><div class="q-prog-fill" id="prog-4"></div></div>
+        </div>
+        <div class="task-list" id="list-4" data-q="4"></div>
+      </div>
+
+    </div>
+    <div class="axis-y" style="opacity:.4">NOT IMPORTANT ↓</div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ── STATE ──
+let tasks = JSON.parse(localStorage.getItem('matrix-tasks') || '[]');
+tasks = tasks.map(t => ({
+  urgent: t.q===1||t.q===3, important: t.q===1||t.q===2,
+  pinnedToday: false, createdAt: Date.now(), completedAt: null, dueDate: null,
+  ...t
+}));
+
+let mode = 'focus';
+let filter = 'all';
+let selectedQ = 1;
+let skipped = new Set();
+let dragId = null, ghostEl = null;
+
+const QC = {1:'#ff4757',2:'#2ed573',3:'#ffa502',4:'#747d8c'};
+const QNAMES = {1:'DO NOW',2:'SCHEDULE',3:'DELEGATE',4:'ELIMINATE'};
+
+function save() { localStorage.setItem('matrix-tasks', JSON.stringify(tasks)); }
+function genId() { return Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
+
+function todayStr() {
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function dueStatus(dd) {
+  if(!dd) return null;
+  const t=todayStr();
+  if(dd<t) return 'overdue';
+  if(dd===t) return 'today';
+  const [y,m,d]=dd.split('-').map(Number);
+  const diff=Math.round((new Date(y,m-1,d)-new Date(new Date().setHours(0,0,0,0)))/86400000);
+  return diff<=3?'soon':'future';
+}
+
+function formatDue(dd) {
+  const [y,m,d]=dd.split('-').map(Number);
+  const diff=Math.round((new Date(y,m-1,d)-new Date(new Date().setHours(0,0,0,0)))/86400000);
+  if(diff<0) return `OVERDUE · ${m}/${d}`;
+  if(diff===0) return 'TODAY';
+  if(diff===1) return 'TOMORROW';
+  if(diff<=7) return `${diff}D · ${m}/${d}`;
+  return `${m}月${d}日`;
+}
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+// Quadrant from urgent/important
+function qFromUI(urgent, important) {
+  if(urgent&&important) return 1;
+  if(!urgent&&important) return 2;
+  if(urgent&&!important) return 3;
+  return 4;
+}
+
+function getFocusTask() {
+  const candidates = tasks.filter(t=>!t.done&&(t.q===1||t.q===2)&&!skipped.has(t.id));
+  const q1 = candidates.filter(t=>t.q===1);
+  const q2 = candidates.filter(t=>t.q===2);
+  return q1[0]||q2[0]||null;
+}
+
+function weeklyDist() {
+  const since = Date.now()-7*86400000;
+  const done = tasks.filter(t=>t.done&&t.completedAt&&t.completedAt>since&&t.q>0);
+  const total = done.length;
+  if(!total) return null;
+  return [1,2,3,4].map(q=>({q,pct:Math.round(done.filter(t=>t.q===q).length/total*100)}));
+}
+
+// ── SWITCH MODE ──
+function switchMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));
+  document.getElementById('focusView').classList.toggle('hidden', m!=='focus');
+  document.getElementById('matrixView').classList.toggle('hidden', m!=='matrix');
+  document.getElementById('qPicker').style.display = m==='matrix'?'flex':'none';
+  document.getElementById('filterTabs').style.display = m==='matrix'?'flex':'none';
+  document.getElementById('taskInput').placeholder = m==='focus'?'添加任务到收件箱...':'直接添加到象限...';
+  render();
+}
+
+// ── RENDER FOCUS ──
+function renderFocus() {
+  // Inbox
+  const inbox = tasks.filter(t=>t.q===0&&!t.done);
+  document.getElementById('inboxBadge').textContent = inbox.length;
+  const il = document.getElementById('inboxList');
+  il.innerHTML='';
+  inbox.forEach(t=>{
+    const el=document.createElement('div');
+    el.className='inbox-item';
+    el.dataset.id=t.id;
+    el.innerHTML=`
+      <span class="inbox-text" title="${esc(t.text)}">${esc(t.text)}</span>
+      <div class="cls-btns">
+        <button class="cls-btn u${t.urgent?' on':''}" data-id="${t.id}" data-field="urgent">URGENT</button>
+        <button class="cls-btn i${t.important?' on':''}" data-id="${t.id}" data-field="important">IMPORTANT</button>
+      </div>
+      <button class="cls-assign" data-id="${t.id}" title="分配到象限">→</button>
+      <button class="inbox-del" data-id="${t.id}">×</button>`;
+    il.appendChild(el);
+  });
+
+  // Focus card
+  const ft = getFocusTask();
+  const fc = document.getElementById('focusCard');
+  if(ft) {
+    const qcls = `q${ft.q}`;
+    const ds = dueStatus(ft.dueDate);
+    const dueHtml = ft.dueDate&&ds!=='future'
+      ? `<div class="fc-due">${formatDue(ft.dueDate)}</div>` : '';
+    fc.className=`focus-card ${qcls}`;
+    fc.innerHTML=`
+      <div class="fc-badge">${QNAMES[ft.q]} · Q${ft.q}</div>
+      <div class="fc-name">${esc(ft.text)}</div>
+      ${dueHtml}
+      <div class="fc-actions">
+        <button class="fc-btn done" data-id="${ft.id}">DONE ✓</button>
+        <button class="fc-btn" id="fcSkip" data-id="${ft.id}">SKIP →</button>
+        <button class="fc-btn" id="fcPin" data-id="${ft.id}">${ft.pinnedToday?'⊕ PINNED':'⊕ TODAY'}</button>
+      </div>
+      <div class="fc-shortcuts">D · S · P</div>`;
+  } else {
+    fc.className='focus-card empty';
+    fc.innerHTML=`<div class="fc-empty">— 太棒了，所有任务已完成 —<br>从收件箱分类任务，或添加新任务</div>`;
+  }
+
+  // Today
+  const todayTasks = tasks.filter(t=>t.pinnedToday&&!t.done);
+  document.getElementById('todayBadge').textContent = todayTasks.length;
+  const tl = document.getElementById('todayList');
+  tl.innerHTML='';
+  if(!todayTasks.length) {
+    tl.innerHTML='<div class="today-empty">点击任务的 ⊕<br>将它加入今日清单</div>';
+  } else {
+    todayTasks.forEach(t=>{
+      const el=document.createElement('div');
+      el.className=`today-item${t.done?' done':''}`;
+      el.dataset.id=t.id;
+      el.innerHTML=`
+        <div class="today-chk" data-id="${t.id}">
+          ${t.done?`<svg class="chk-icon" viewBox="0 0 6 6" fill="none"><polyline points="0.5,3 2.5,5 5.5,1" stroke="${QC[t.q]||'#2ed573'}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`:''}
+        </div>
+        <div class="today-q-dot" style="background:${QC[t.q]||'#747d8c'}"></div>
+        <span class="today-item-text">${esc(t.text)}</span>
+        <button class="today-unpin" data-id="${t.id}" title="从今日移除">×</button>`;
+      tl.appendChild(el);
+    });
+  }
+
+  // Insight
+  const dist = weeklyDist();
+  const distEl = document.getElementById('insDist');
+  const msgEl = document.getElementById('insMsg');
+  distEl.innerHTML='';
+  if(dist) {
+    dist.forEach(({q,pct})=>{
+      const w=Math.max(4, pct*1.2);
+      distEl.innerHTML+=`<div class="ins-q" data-q="${q}"><div class="ins-bar" style="width:${w}px"></div><span class="ins-pct">Q${q}·${pct}%</span></div>`;
+    });
+    const q1=dist[0].pct, q2=dist[1].pct, q3=dist[2].pct, q4=dist[3].pct;
+    if(q1+q3>60){msgEl.className='ins-msg warn';msgEl.textContent='⚡ 救火模式：大量时间在处理紧急事项。建议安排 Q2 计划性工作。'}
+    else if(q2>40){msgEl.className='ins-msg good';msgEl.textContent='✨ 战略状态良好：你在主动规划重要工作。'}
+    else if(q4>30){msgEl.className='ins-msg warn';msgEl.textContent='🗑 过多低价值任务。考虑直接删除 Q4 中的任务。'}
+    else if(q3>40){msgEl.className='ins-msg';msgEl.textContent='🔄 大量委托任务。确保 Q2 计划工作没被忽略。'}
+    else{msgEl.className='ins-msg good';msgEl.textContent='📊 工作分布均衡，继续保持。'}
+  } else {
+    distEl.innerHTML='<span style="font-family:\'Syne Mono\',monospace;font-size:9px;color:var(--dim)">— 本周暂无已完成任务 —</span>';
+    msgEl.className='ins-msg none'; msgEl.textContent='完成任务后查看你的工作习惯分布';
+  }
+}
+
+// ── RENDER MATRIX ──
+function renderMatrix() {
+  const inbox=tasks.filter(t=>t.q===0&&!t.done);
+  document.getElementById('inboxPillCount').textContent=inbox.length;
+
+  [1,2,3,4].forEach(q=>{
+    const allQ=tasks.filter(t=>t.q===q);
+    let shown=allQ;
+    if(filter==='active') shown=allQ.filter(t=>!t.done);
+    if(filter==='done')   shown=allQ.filter(t=>t.done);
+    const doneQ=allQ.filter(t=>t.done).length;
+    const pct=allQ.length?doneQ/allQ.length*100:0;
+    document.getElementById(`count-${q}`).textContent=allQ.length;
+    document.getElementById(`prog-${q}`).style.width=`${pct}%`;
+    const cb=document.getElementById(`clear-${q}`);
+    cb.style.display=doneQ>0?'inline':'none';
+
+    const list=document.getElementById(`list-${q}`);
+    list.innerHTML='';
+    if(!shown.length){
+      const h=document.createElement('div'); h.className='empty-hint';
+      if(allQ.length&&filter!=='all') h.textContent=filter==='done'?'— 暂无已完成 —':'— 全部搞定 ✓ —';
+      else h.textContent=['立即执行','计划安排','委托他人','考虑删除'][q-1];
+      list.appendChild(h); return;
+    }
+
+    shown.forEach(t=>{
+      const ds=dueStatus(t.dueDate);
+      const card=document.createElement('div');
+      card.className=`task-card${t.done?' done':''}${t.pinnedToday?' pinned':''}`;
+      card.dataset.id=t.id;
+      card.draggable=true;
+      card.innerHTML=`
+        <div class="task-chk" data-id="${t.id}">
+          <svg class="chk-icon" viewBox="0 0 6 6" fill="none">
+            <polyline points="0.5,3 2.5,5 5.5,1" stroke="${QC[q]}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="task-body">
+          <span class="task-text" data-id="${t.id}">${esc(t.text)}</span>
+          ${t.dueDate&&ds!=='future'?`<span class="task-due ${ds}">${formatDue(t.dueDate)}</span>`:''}
+        </div>
+        ${t.pinnedToday?'<div class="task-pin-dot" title="在今日清单中"></div>':''}
+        <button class="task-pin-btn${t.pinnedToday?' pinned':''}" data-id="${t.id}" title="${t.pinnedToday?'取消今日':'加入今日'}">⊕</button>
+        <button class="task-del" data-id="${t.id}" title="删除">
+          <svg width="9" height="9" viewBox="0 0 9 9" fill="none">
+            <line x1=".5" y1=".5" x2="8.5" y2="8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="8.5" y1=".5" x2=".5" y2="8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>`;
+
+      // check
+      card.querySelector('.task-chk').addEventListener('click',e=>{
+        e.stopPropagation();
+        const tk=tasks.find(x=>x.id===e.currentTarget.dataset.id);
+        if(tk){tk.done=!tk.done;tk.completedAt=tk.done?Date.now():null;save();render();}
+      });
+      // delete
+      card.querySelector('.task-del').addEventListener('click',e=>{
+        e.stopPropagation();
+        tasks=tasks.filter(x=>x.id!==e.currentTarget.dataset.id);
+        save();render();
+      });
+      // pin
+      card.querySelector('.task-pin-btn').addEventListener('click',e=>{
+        e.stopPropagation();
+        const tk=tasks.find(x=>x.id===e.currentTarget.dataset.id);
+        if(tk){tk.pinnedToday=!tk.pinnedToday;save();render();}
+      });
+      // inline edit
+      const te=card.querySelector('.task-text');
+      te.addEventListener('dblclick',e=>{
+        e.stopPropagation();
+        if(t.done) return;
+        te.contentEditable='true';te.focus();
+        const r=document.createRange();r.selectNodeContents(te);
+        window.getSelection().removeAllRanges();window.getSelection().addRange(r);
+        card.draggable=false;
+      });
+      te.addEventListener('blur',()=>{
+        te.contentEditable='false';card.draggable=true;
+        const nt=te.textContent.trim();
+        const tk=tasks.find(x=>x.id===te.dataset.id);
+        if(tk){if(nt){tk.text=nt;save();}else{te.textContent=tk.text;}}
+      });
+      te.addEventListener('keydown',e=>{
+        if(e.key==='Enter'){e.preventDefault();te.blur();}
+        if(e.key==='Escape'){const tk=tasks.find(x=>x.id===te.dataset.id);if(tk)te.textContent=tk.text;te.blur();}
+        e.stopPropagation();
+      });
+      // drag
+      card.addEventListener('dragstart',e=>{
+        dragId=t.id;card.classList.add('dragging');e.dataTransfer.effectAllowed='move';
+        ghostEl=card.cloneNode(true);ghostEl.className='task-card drag-ghost';
+        ghostEl.style.width=card.offsetWidth+'px';ghostEl.style.background='#1a1a28';
+        document.body.appendChild(ghostEl);e.dataTransfer.setDragImage(ghostEl,20,10);
+      });
+      card.addEventListener('dragend',()=>{
+        card.classList.remove('dragging');dragId=null;
+        if(ghostEl){ghostEl.remove();ghostEl=null;}
+        document.querySelectorAll('.quadrant').forEach(x=>x.classList.remove('drag-over'));
+      });
+      list.appendChild(card);
+    });
+  });
+}
+
+// ── RENDER STATS ──
+function renderStats() {
+  const today=todayStr();
+  const active=tasks.filter(t=>!t.done).length;
+  const doneToday=tasks.filter(t=>t.done&&t.completedAt&&new Date(t.completedAt).toLocaleDateString('sv')===today).length;
+  const total=tasks.length;
+  const done=tasks.filter(t=>t.done).length;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('statActive').textContent=`${active} ACTIVE`;
+  document.getElementById('statToday').textContent=`${doneToday} DONE TODAY`;
+  document.getElementById('statPct').textContent=`${pct}%`;
+  document.getElementById('overallFill').style.width=`${pct}%`;
+  document.getElementById('totalCount').textContent=`${total} TASK${total!==1?'S':''}`;
+}
+
+function render() {
+  renderStats();
+  if(mode==='focus') renderFocus();
+  else renderMatrix();
+}
+
+// ── DRAG/DROP in matrix ──
+document.querySelectorAll('.task-list').forEach(list=>{
+  list.addEventListener('dragover',e=>{
+    e.preventDefault();e.dataTransfer.dropEffect='move';
+    const qEl=list.closest('.quadrant');
+    document.querySelectorAll('.quadrant').forEach(x=>x.classList.remove('drag-over'));
+    qEl.classList.add('drag-over');
+  });
+  list.addEventListener('dragleave',e=>{
+    if(!list.contains(e.relatedTarget))list.closest('.quadrant').classList.remove('drag-over');
+  });
+  list.addEventListener('drop',e=>{
+    e.preventDefault();
+    const newQ=parseInt(list.dataset.q);
+    const tk=tasks.find(t=>t.id===dragId);
+    if(tk&&tk.q!==newQ){
+      tk.q=newQ;
+      tk.urgent=newQ===1||newQ===3;
+      tk.important=newQ===1||newQ===2;
+      save();render();
+    }
+    list.closest('.quadrant').classList.remove('drag-over');
+  });
+});
+
+// ── MODE TOGGLE ──
+document.querySelectorAll('.mode-btn').forEach(b=>{
+  b.addEventListener('click',()=>switchMode(b.dataset.mode));
+});
+
+// ── QUADRANT PICKER (matrix mode) ──
+document.getElementById('qPicker').addEventListener('click',e=>{
+  const btn=e.target.closest('.qpick');
+  if(!btn) return;
+  document.querySelectorAll('.qpick').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedQ=parseInt(btn.dataset.q);
+});
+
+// ── ADD FORM ──
+document.getElementById('addForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const input=document.getElementById('taskInput');
+  const dateInput=document.getElementById('dueDateInput');
+  const text=input.value.trim();
+  if(!text) return;
+  const q=mode==='matrix'?selectedQ:0;
+  tasks.push({
+    id:genId(), text, q,
+    urgent: q===1||q===3, important: q===1||q===2,
+    done:false, dueDate:dateInput.value||null,
+    createdAt:Date.now(), completedAt:null, pinnedToday:false
+  });
+  save();render();
+  input.value='';dateInput.value='';input.focus();
+});
+
+// ── FILTER TABS ──
+document.querySelectorAll('.ftab').forEach(b=>{
+  b.addEventListener('click',()=>{
+    filter=b.dataset.f;
+    document.querySelectorAll('.ftab').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    render();
+  });
+});
+
+// ── CLEAR DONE per quadrant ──
+[1,2,3,4].forEach(q=>{
+  document.getElementById(`clear-${q}`).addEventListener('click',()=>{
+    tasks=tasks.filter(t=>!(t.q===q&&t.done));
+    save();render();
+  });
+});
+
+// ── FOCUS VIEW EVENTS (delegated) ──
+document.getElementById('focusView').addEventListener('click',e=>{
+  // Inbox: toggle U/I
+  const clsBtn=e.target.closest('.cls-btn');
+  if(clsBtn){
+    const tk=tasks.find(t=>t.id===clsBtn.dataset.id);
+    if(!tk) return;
+    tk[clsBtn.dataset.field]=!tk[clsBtn.dataset.field];
+    save();renderFocus();return;
+  }
+  // Inbox: assign
+  const assignBtn=e.target.closest('.cls-assign');
+  if(assignBtn){
+    const tk=tasks.find(t=>t.id===assignBtn.dataset.id);
+    if(!tk) return;
+    tk.q=qFromUI(tk.urgent,tk.important);
+    save();render();return;
+  }
+  // Inbox: delete
+  const delBtn=e.target.closest('.inbox-del');
+  if(delBtn){tasks=tasks.filter(t=>t.id!==delBtn.dataset.id);save();render();return;}
+  // Focus card: done
+  const doneBtn=e.target.closest('.fc-btn.done');
+  if(doneBtn){
+    const tk=tasks.find(t=>t.id===doneBtn.dataset.id);
+    if(tk){tk.done=true;tk.completedAt=Date.now();tk.pinnedToday=false;save();render();}return;
+  }
+  // Focus card: skip
+  if(e.target.closest('#fcSkip')){
+    const id=e.target.closest('#fcSkip').dataset.id;
+    skipped.add(id);renderFocus();return;
+  }
+  // Focus card: pin today
+  if(e.target.closest('#fcPin')){
+    const id=e.target.closest('#fcPin').dataset.id;
+    const tk=tasks.find(t=>t.id===id);
+    if(tk){tk.pinnedToday=!tk.pinnedToday;save();render();}return;
+  }
+  // Today: check
+  const todayChk=e.target.closest('.today-chk');
+  if(todayChk){
+    const tk=tasks.find(t=>t.id===todayChk.dataset.id);
+    if(tk){tk.done=!tk.done;tk.completedAt=tk.done?Date.now():null;save();render();}return;
+  }
+  // Today: unpin
+  const unpinBtn=e.target.closest('.today-unpin');
+  if(unpinBtn){
+    const tk=tasks.find(t=>t.id===unpinBtn.dataset.id);
+    if(tk){tk.pinnedToday=false;save();render();}return;
+  }
+});
+
+// ── KEYBOARD SHORTCUTS (Focus mode) ──
+document.addEventListener('keydown',e=>{
+  if(mode!=='focus') return;
+  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||e.target.isContentEditable) return;
+  const ft=getFocusTask();
+  if(!ft) return;
+  if(e.key==='d'||e.key==='D'){ft.done=true;ft.completedAt=Date.now();ft.pinnedToday=false;save();render();}
+  if(e.key==='s'||e.key==='S'){skipped.add(ft.id);renderFocus();}
+  if(e.key==='p'||e.key==='P'){ft.pinnedToday=!ft.pinnedToday;save();render();}
+});
+
+// ── INIT ──
+switchMode('focus');
+</script>
+</body>
+</html>
