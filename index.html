@@ -235,6 +235,81 @@ header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:
 .task-card:hover .task-del{opacity:1}
 .task-del:hover{color:var(--q1);background:var(--q1-dim)}
 .drag-ghost{position:fixed;pointer-events:none;z-index:9999;opacity:.9;transform:rotate(1.5deg) scale(1.02)}
+
+/* ─── MOBILE (≤ 640px) ─── */
+@media (max-width: 640px) {
+  html,body{overflow:auto;height:auto}
+  .app{height:auto;min-height:100dvh}
+
+  /* Header: 2 rows */
+  header{flex-wrap:wrap;padding:10px 14px;gap:8px}
+  .logo{font-size:20px;order:1}
+  .logo span{display:none}
+  .mode-toggle{order:2;margin-left:auto}
+  .mode-btn{font-size:13px;padding:5px 14px}
+  .add-form{order:3;width:100%;flex:none}
+  #taskInput{font-size:15px;padding:9px 14px}
+  .date-input{width:95px;font-size:10px;padding:8px 6px}
+  .add-btn{font-size:15px;padding:9px 18px}
+  #totalCount{display:none}
+
+  /* Stats bar */
+  .stats-bar{padding:0 14px;height:40px;gap:10px;overflow-x:auto}
+  .stat-item{font-size:12px}
+  .filter-tabs{flex-shrink:0}
+  .ftab{font-size:12px;padding:3px 10px}
+
+  /* Focus view */
+  #focusView{padding:10px 12px 16px;overflow-y:auto;flex:none}
+  .inbox-text{max-width:140px}
+  .cls-btn{font-size:11px;padding:4px 8px}
+
+  /* Stack focus+today vertically */
+  .focus-row{flex-direction:column;flex:none;gap:8px}
+  .focus-panel{flex:none}
+  .focus-card{min-height:160px;padding:18px 18px 14px}
+  .fc-name{font-size:20px}
+  .fc-btn{font-size:15px;padding:9px 18px}
+  .fc-shortcuts{display:none}
+
+  /* Today panel: horizontal strip */
+  .today-panel{width:100%;flex-direction:row;align-items:center;gap:6px;flex:none}
+  .sec-hd{flex-shrink:0}
+  .today-list{flex:1;flex-direction:row;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;min-height:0;max-height:none;height:auto}
+  .today-item{flex-shrink:0;min-width:140px;max-width:190px;padding:7px 10px}
+  .today-item-text{font-size:13px}
+  .today-empty{padding:8px 12px;white-space:nowrap;font-size:11px}
+
+  /* Insight bar */
+  .insight-bar{flex-direction:column;align-items:flex-start;gap:6px;padding:10px 14px;flex:none}
+  .ins-msg{text-align:left;flex:none;font-size:12px}
+  .ins-dist{flex-wrap:wrap;gap:8px}
+
+  /* Matrix view: single column */
+  #matrixView{padding:10px 12px 16px;overflow-y:auto;flex:none;gap:8px}
+  .axis-row{display:none}
+  .middle-row{flex-direction:column;flex:none;min-height:0;gap:8px}
+  .axis-y{display:none}
+  .matrix-grid{
+    display:flex;flex-direction:column;
+    height:auto;border:none;border-radius:0;
+    overflow:visible;gap:8px
+  }
+  .matrix-grid::before,.matrix-grid::after{display:none}
+  .quadrant{border:1px solid var(--border);border-radius:6px;min-height:0;overflow:visible}
+  .q-header-main{padding:9px 14px 6px}
+  .q-title{font-size:15px}
+  .q-subtitle{font-size:11px}
+  .q-count{font-size:12px;padding:2px 7px}
+  .task-list{max-height:180px;overflow-y:auto;padding:6px 8px}
+  .task-text{font-size:14px}
+  .task-card{padding:8px 10px}
+  .task-chk{width:15px;height:15px}
+  .empty-hint{font-size:11px}
+
+  /* Inbox pill */
+  .inbox-pill{display:none}
+}
 </style>
 </head>
 <body>
